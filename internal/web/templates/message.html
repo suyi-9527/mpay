@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{{.Title}} - 收银台提示</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card-bg: #ffffff;
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-muted: #9ca3af;
+    --border: #e5e7eb;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.1);
+    --success: #07c160;
+    --success-soft: rgba(7, 193, 96, 0.12);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.12);
+    --danger: #ef4444;
+    --danger-soft: rgba(239, 68, 68, 0.12);
+    --shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.08), 0 4px 12px -4px rgba(15, 23, 42, 0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #64748b;
+      --border: #334155;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.18);
+      --success-soft: rgba(7, 193, 96, 0.2);
+      --warn-soft: rgba(245, 158, 11, 0.2);
+      --danger-soft: rgba(239, 68, 68, 0.2);
+      --shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.45);
+    }
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px 28px 28px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .icon-wrap {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .icon-wrap.is-success {
+    background: var(--success-soft);
+    color: var(--success);
+  }
+  .icon-wrap.is-warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+  .icon-wrap.is-danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+  .icon-wrap svg {
+    width: 34px;
+    height: 34px;
+  }
+  h1 {
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-bottom: 12px;
+    letter-spacing: -0.01em;
+  }
+  .msg {
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    word-break: break-word;
+    margin-bottom: 26px;
+  }
+  .actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+  .btn {
+    flex: 1;
+    max-width: 180px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+  .btn:hover {
+    background: rgba(148, 163, 184, 0.1);
+  }
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .hint {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    border-top: 1px dashed var(--border);
+    padding-top: 16px;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+  <main class="card" role="main">
+    <div id="statusIcon" class="icon-wrap" aria-hidden="true">
+      <svg id="svgInfo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+    </div>
+    <h1 id="pageTitle">{{.Title}}</h1>
+    <p class="msg">{{.Msg}}</p>
+    <div class="actions">
+      <button type="button" class="btn" id="backBtn">返回上一页</button>
+      <button type="button" class="btn" id="closeBtn">关闭页面</button>
+    </div>
+    <p class="hint">请关闭当前窗口或返回商户页面重新操作</p>
+  </main>
+
+  <script>
+    (function () {
+      var title = (document.getElementById('pageTitle').textContent || '').trim();
+      var wrap = document.getElementById('statusIcon');
+      if (title.indexOf('成功') !== -1) {
+        wrap.className = 'icon-wrap is-success';
+        wrap.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+      } else if (title.indexOf('过期') !== -1 || title.indexOf('超时') !== -1) {
+        wrap.className = 'icon-wrap is-warn';
+        wrap.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+      } else if (title.indexOf('失败') !== -1 || title.indexOf('不存在') !== -1 || title.indexOf('错误') !== -1) {
+        wrap.className = 'icon-wrap is-danger';
+        wrap.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+      }
+
+      document.getElementById('backBtn').addEventListener('click', function () {
+        if (window.history.length > 1) {
+          window.history.back();
+        } else {
+          window.close();
+        }
+      });
+      document.getElementById('closeBtn').addEventListener('click', function () {
+        window.close();
+        if (window.history.length > 1) {
+          window.history.back();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

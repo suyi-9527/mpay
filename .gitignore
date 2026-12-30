@@ -1,0 +1,27 @@
+# Runtime data & local secrets
+data/
+config.yaml
+*.db
+*.db-shm
+*.db-wal
+*.pem
+
+# Compiled binaries
+/mpay
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test & coverage artifacts
+*.test
+*.out
+coverage.txt
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~

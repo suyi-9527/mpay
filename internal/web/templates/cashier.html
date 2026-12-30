@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{{.TypeName}}收银台 - ￥{{.RealMoney}}</title>
+<style>
+  :root {
+    --theme: #1677FF;
+    --theme-dark: #0958d9;
+    --theme-soft: rgba(22, 119, 255, 0.10);
+    --theme-border: rgba(22, 119, 255, 0.24);
+    --bg: #f3f5f8;
+    --card: #ffffff;
+    --text: #111827;
+    --text-sub: #4b5563;
+    --text-muted: #9ca3af;
+    --border: #e5e7eb;
+    --warn-bg: #fff7ed;
+    --warn-border: #fdba74;
+    --warn-text: #c2410c;
+    --success: #07C160;
+    --danger: #ef4444;
+    --shadow: 0 16px 40px -12px rgba(15, 23, 42, 0.10), 0 4px 14px -4px rgba(15, 23, 42, 0.05);
+  }
+  body.theme-wxpay {
+    --theme: #07C160;
+    --theme-dark: #059e4d;
+    --theme-soft: rgba(7, 193, 96, 0.10);
+    --theme-border: rgba(7, 193, 96, 0.26);
+  }
+  body.theme-alipay {
+    --theme: #1677FF;
+    --theme-dark: #0958d9;
+    --theme-soft: rgba(22, 119, 255, 0.10);
+    --theme-border: rgba(22, 119, 255, 0.24);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --text-sub: #cbd5e1;
+      --text-muted: #64748b;
+      --border: #334155;
+      --warn-bg: rgba(234, 88, 12, 0.16);
+      --warn-border: rgba(251, 146, 60, 0.45);
+      --warn-text: #fdba74;
+      --shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.50);
+    }
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 14px 28px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .cashier-card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--card);
+    border-radius: 22px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .brand-header {
+    background: var(--theme);
+    color: #ffffff;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .brand-icon svg {
+    width: 20px;
+    height: 20px;
+    fill: #ffffff;
+  }
+  .brand-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .brand-badge {
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .card-body {
+    padding: 24px 22px 22px;
+  }
+
+  /* 实付金额区 */
+  .amount-section {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .amount-label {
+    font-size: 13px;
+    color: var(--text-sub);
+    margin-bottom: 4px;
+  }
+  .amount-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 3px;
+    margin-bottom: 10px;
+  }
+  .amount-symbol {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .amount-value {
+    font-size: 44px;
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .btn-copy-money {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--theme-border);
+    background: var(--theme-soft);
+    color: var(--theme);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-copy-money:hover {
+    opacity: 0.88;
+  }
+  .btn-copy-money:active {
+    transform: scale(0.96);
+  }
+  .btn-copy-money svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* 尾差高亮警告条 */
+  .diff-alert {
+    background: var(--warn-bg);
+    border: 1.5px solid var(--warn-border);
+    color: var(--warn-text);
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.55;
+    margin-bottom: 18px;
+    text-align: left;
+  }
+  .diff-alert strong {
+    font-size: 15px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* 二维码区 */
+  .qr-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .qr-box {
+    position: relative;
+    width: 236px;
+    height: 236px;
+    border-radius: 16px;
+    padding: 12px;
+    background: #ffffff;
+    border: 2px solid var(--theme-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  }
+  .qr-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    opacity: 0;
+    transition: opacity 0.25s ease, filter 0.25s ease;
+  }
+  .qr-img.is-loaded {
+    opacity: 1;
+  }
+  .qr-img.is-masked {
+    filter: blur(5px);
+    opacity: 0.22;
+  }
+  .qr-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #64748b;
+    font-size: 13px;
+    background: #ffffff;
+  }
+  .spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid #e2e8f0;
+    border-top-color: var(--theme);
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .qr-mask {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    color: #ffffff;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    text-align: center;
+    z-index: 5;
+  }
+  .qr-mask.is-visible {
+    display: flex;
+  }
+  .qr-mask.is-paid {
+    background: rgba(6, 95, 70, 0.88);
+  }
+  .mask-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+  .mask-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+  .mask-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .mask-desc {
+    font-size: 12.5px;
+    opacity: 0.88;
+    line-height: 1.45;
+  }
+
+  /* 倒计时与状态条 */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    color: var(--text-sub);
+  }
+  .countdown-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 6px;
+    background: var(--theme-soft);
+    color: var(--theme);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    font-size: 14.5px;
+  }
+  .status-bar.is-expired {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .status-bar.is-paid {
+    color: var(--success);
+    font-weight: 700;
+  }
+
+  /* 支付成功返回提示 */
+  .paid-banner {
+    display: none;
+    background: rgba(7, 193, 96, 0.12);
+    border: 1px solid rgba(7, 193, 96, 0.35);
+    color: var(--success);
+    border-radius: 12px;
+    padding: 12px 14px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  .paid-banner.is-visible {
+    display: block;
+  }
+  .paid-banner a {
+    display: inline-block;
+    margin-top: 6px;
+    color: var(--theme);
+    text-decoration: underline;
+    font-size: 13px;
+  }
+
+  /* 支付宝跳转按钮 */
+  .scheme-wrap {
+    margin-bottom: 16px;
+  }
+  .btn-scheme {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 46px;
+    border-radius: 12px;
+    background: var(--theme);
+    color: #ffffff;
+    font-size: 15.5px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 6px 16px -4px rgba(22, 119, 255, 0.42);
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+  .btn-scheme:hover {
+    background: var(--theme-dark);
+  }
+  .btn-scheme:active {
+    transform: scale(0.985);
+  }
+  .btn-scheme.is-disabled {
+    pointer-events: none;
+    opacity: 0.4;
+    box-shadow: none;
+  }
+
+  /* 扫码指引 */
+  .guide-box {
+    background: var(--theme-soft);
+    border-radius: 11px;
+    padding: 10px 14px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-sub);
+    line-height: 1.55;
+    margin-bottom: 18px;
+  }
+  .guide-box strong {
+    color: var(--theme);
+  }
+
+  /* 订单详情列表 */
+  .order-meta {
+    border-top: 1px dashed var(--border);
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 13px;
+  }
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .meta-label {
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .meta-val {
+    color: var(--text-sub);
+    text-align: right;
+    word-break: break-all;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .meta-val.is-text {
+    font-family: inherit;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  /* 轻量 Toast */
+  .toast {
+    position: fixed;
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    background: rgba(15, 23, 42, 0.92);
+    color: #ffffff;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.22s ease;
+    z-index: 100;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+  }
+  .toast.is-show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body class="theme-{{.Type}}"
+      data-trade-no="{{.TradeNo}}"
+      data-real-money="{{.RealMoney}}"
+      data-expire-unix="{{.ExpireUnix}}">
+
+  <main class="cashier-card" role="main">
+    <header class="brand-header">
+      <div class="brand-left">
+        <span class="brand-icon" aria-hidden="true">
+          {{if eq .Type "wxpay"}}
+          <svg viewBox="0 0 24 24"><path d="M8.69 4C4.99 4 2 6.55 2 9.7c0 1.82 1 3.43 2.57 4.48l-.65 2.02 2.27-1.15c.8.24 1.63.36 2.5.36.28 0 .56-.01.83-.04-.17-.55-.27-1.13-.27-1.73 0-3.44 3.24-6.23 7.25-6.23.27 0 .54.02.81.04C16.61 5.44 13.02 4 8.69 4zm-2.3 3.7a.95.95 0 1 1 0 1.9.95.95 0 0 1 0-1.9zm4.62 0a.95.95 0 1 1 0 1.9.95.95 0 0 1 0-1.9zM16.5 8.68c-3.59 0-6.5 2.42-6.5 5.4 0 2.99 2.91 5.41 6.5 5.41.73 0 1.44-.1 2.11-.3l1.94.98-.55-1.72C21.25 17.55 23 16.17 23 14.08c0-2.98-2.91-5.4-6.5-5.4zm-2.15 2.97a.82.82 0 1 1 0 1.64.82.82 0 0 1 0-1.64zm4.3 0a.82.82 0 1 1 0 1.64.82.82 0 0 1 0-1.64z"/></svg>
+          {{else}}
+          <svg viewBox="0 0 24 24"><path d="M19.5 3h-15A1.5 1.5 0 0 0 3 4.5v15A1.5 1.5 0 0 0 4.5 21h15a1.5 1.5 0 0 0 1.5-1.5v-15A1.5 1.5 0 0 0 19.5 3zm-1.5 13.38c-1.88-.68-3.81-1.58-5.32-2.61-1.28 1.43-3.03 2.52-5.18 2.98l-.68-1.58c1.82-.38 3.31-1.25 4.44-2.46-.95-.88-1.71-1.88-2.2-3.01h1.68c.38.79.94 1.51 1.64 2.15.72-1.08 1.24-2.31 1.52-3.65H8.1V6.8h4.1V5.2h1.75v1.6h4.25v1.4h-2.55c-.34 1.68-.98 3.2-1.88 4.52 1.32.88 2.99 1.66 4.23 2.12v1.54z"/></svg>
+          {{end}}
+        </span>
+        <span class="brand-title">{{.TypeName}}扫码支付</span>
+      </div>
+      <span class="brand-badge">即时到账</span>
+    </header>
+
+    <div class="card-body">
+      <section class="amount-section">
+        <div class="amount-label">本次需实付金额（元）</div>
+        <div class="amount-row">
+          <span class="amount-symbol">￥</span>
+          <span class="amount-value">{{.RealMoney}}</span>
+        </div>
+        <button type="button" class="btn-copy-money" id="copyMoneyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span id="copyMoneyText">复制金额</span>
+        </button>
+      </section>
+
+      {{if .Diff}}
+      <div class="diff-alert" role="alert">
+        ⚠️ 请务必按上方金额支付 <strong>{{.RealMoney}}</strong> 元（订单原价 {{.Money}} 元），付错金额将无法自动到账！
+      </div>
+      {{end}}
+
+      <div id="paidBanner" class="paid-banner" role="status">
+        <div id="paidBannerText">支付成功！</div>
+        <a id="redirectLink" href="#" style="display:none;">立即返回商户页面 &rarr;</a>
+      </div>
+
+      <section class="qr-wrapper">
+        <div class="qr-box">
+          <div id="qrLoading" class="qr-loading">
+            <div class="spinner"></div>
+            <span>正在加载收款码...</span>
+          </div>
+          <img id="qrImg" class="qr-img" src="/pay/{{.TradeNo}}/qrcode.png" alt="{{.TypeName}}收款二维码">
+          <div id="qrMask" class="qr-mask" aria-live="assertive">
+            <div id="maskIcon" class="mask-icon"></div>
+            <div id="maskTitle" class="mask-title">二维码已失效，请勿付款</div>
+            <div id="maskDesc" class="mask-desc">请返回商户网站重新发起下单</div>
+          </div>
+        </div>
+      </section>
+
+      <div id="statusBar" class="status-bar">
+        <span>请在</span>
+        <span id="countdownText" class="countdown-pill">--:--</span>
+        <span>内完成支付</span>
+      </div>
+
+      {{if .AlipayScheme}}
+      <div id="schemeWrap" class="scheme-wrap">
+        <a id="schemeBtn" class="btn-scheme" href="{{.AlipayScheme}}">打开支付宝 APP 付款</a>
+      </div>
+      {{end}}
+
+      <div id="guideBox" class="guide-box">
+        请打开手机 <strong>{{.TypeName}}</strong> 使用「扫一扫」扫码付款<br>
+        手机端可截屏保存二维码，在 {{.TypeName}} 扫一扫中从相册选取
+      </div>
+
+      <section class="order-meta" aria-label="订单详情">
+        <div class="meta-row">
+          <span class="meta-label">商品名称</span>
+          <span class="meta-val is-text">{{.Name}}</span>
+        </div>
+        {{if .Diff}}
+        <div class="meta-row">
+          <span class="meta-label">订单原价</span>
+          <span class="meta-val">￥{{.Money}}</span>
+        </div>
+        {{end}}
+        <div class="meta-row">
+          <span class="meta-label">商户单号</span>
+          <span class="meta-val">{{.OutTradeNo}}</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">平台单号</span>
+          <span class="meta-val">{{.TradeNo}}</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var body = document.body;
+      var tradeNo = body.getAttribute('data-trade-no') || '';
+      var realMoney = body.getAttribute('data-real-money') || '';
+      var expireUnix = parseInt(body.getAttribute('data-expire-unix') || '0', 10);
+
+      var qrImg = document.getElementById('qrImg');
+      var qrLoading = document.getElementById('qrLoading');
+      var qrMask = document.getElementById('qrMask');
+      var maskIcon = document.getElementById('maskIcon');
+      var maskTitle = document.getElementById('maskTitle');
+      var maskDesc = document.getElementById('maskDesc');
+      var statusBar = document.getElementById('statusBar');
+      var countdownText = document.getElementById('countdownText');
+      var paidBanner = document.getElementById('paidBanner');
+      var paidBannerText = document.getElementById('paidBannerText');
+      var redirectLink = document.getElementById('redirectLink');
+      var schemeBtn = document.getElementById('schemeBtn');
+      var guideBox = document.getElementById('guideBox');
+      var copyMoneyBtn = document.getElementById('copyMoneyBtn');
+      var copyMoneyText = document.getElementById('copyMoneyText');
+      var toastEl = document.getElementById('toast');
+
+      var finished = false;
+      var countdownTimer = null;
+      var pollTimer = null;
+      var toastTimer = null;
+
+      function showToast(text) {
+        toastEl.textContent = text;
+        toastEl.classList.add('is-show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove('is-show');
+        }, 2000);
+      }
+
+      // 二维码加载处理
+      qrImg.addEventListener('load', function () {
+        qrLoading.style.display = 'none';
+        qrImg.classList.add('is-loaded');
+      });
+      qrImg.addEventListener('error', function () {
+        qrLoading.innerHTML = '<span>收款码加载失败，请刷新重试</span>';
+      });
+      if (qrImg.complete && qrImg.naturalWidth > 0) {
+        qrLoading.style.display = 'none';
+        qrImg.classList.add('is-loaded');
+      }
+
+      // 复制实付金额
+      function copyText(str) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(str);
+        }
+        return new Promise(function (resolve, reject) {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = str;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            ok ? resolve() : reject();
+          } catch (e) {
+            reject(e);
+          }
+        });
+      }
+
+      copyMoneyBtn.addEventListener('click', function () {
+        copyText(realMoney).then(function () {
+          copyMoneyText.textContent = '已复制 ￥' + realMoney;
+          showToast('已复制实付金额：' + realMoney);
+          setTimeout(function () {
+            copyMoneyText.textContent = '复制金额';
+          }, 2200);
+        }).catch(function () {
+          showToast('复制失败，请手动输入 ' + realMoney);
+        });
+      });
+
+      function stopTimers() {
+        finished = true;
+        if (countdownTimer) {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+        }
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      }
+
+      function markExpired() {
+        if (finished) return;
+        stopTimers();
+
+        qrImg.classList.add('is-masked');
+        qrMask.className = 'qr-mask is-visible';
+        maskIcon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+        maskTitle.textContent = '二维码已失效，请勿付款';
+        maskDesc.textContent = '订单已过期或关闭，请返回商户重新下单';
+
+        statusBar.className = 'status-bar is-expired';
+        statusBar.textContent = '订单已过期/关闭，请勿再扫码支付';
+
+        if (schemeBtn) {
+          schemeBtn.classList.add('is-disabled');
+          schemeBtn.removeAttribute('href');
+        }
+        if (guideBox) {
+          guideBox.style.display = 'none';
+        }
+      }
+
+      function markPaid(redirectUrl) {
+        if (finished) return;
+        stopTimers();
+
+        qrImg.classList.add('is-masked');
+        qrMask.className = 'qr-mask is-visible is-paid';
+        maskIcon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+        maskTitle.textContent = '支付成功';
+        maskDesc.textContent = redirectUrl ? '正在为您跳转回商户页面...' : '感谢您的付款，可安全关闭此页';
+
+        statusBar.className = 'status-bar is-paid';
+        statusBar.textContent = '✓ 订单支付成功';
+
+        if (schemeBtn) {
+          schemeBtn.style.display = 'none';
+        }
+        if (guideBox) {
+          guideBox.style.display = 'none';
+        }
+
+        paidBanner.classList.add('is-visible');
+        if (redirectUrl) {
+          paidBannerText.textContent = '支付成功，正在返回商户...';
+          redirectLink.href = redirectUrl;
+          redirectLink.style.display = 'inline-block';
+          setTimeout(function () {
+            window.location.href = redirectUrl;
+          }, 800);
+        } else {
+          paidBannerText.textContent = '支付成功，您现在可以关闭本页面';
+        }
+      }
+
+      // 实时倒计时
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      function tickCountdown() {
+        if (finished) return;
+        var nowSec = Math.floor(Date.now() / 1000);
+        var remain = expireUnix - nowSec;
+        if (remain <= 0) {
+          countdownText.textContent = '00:00';
+          markExpired();
+          return;
+        }
+        var mins = Math.floor(remain / 60);
+        var secs = remain % 60;
+        countdownText.textContent = pad2(mins) + ':' + pad2(secs);
+      }
+
+      tickCountdown();
+      if (!finished) {
+        countdownTimer = setInterval(tickCountdown, 1000);
+      }
+
+      // 2s 状态轮询
+      var polling = false;
+      function pollStatus() {
+        if (finished || polling || !tradeNo) return;
+        polling = true;
+        fetch('/pay/' + encodeURIComponent(tradeNo) + '/status', {
+          method: 'GET',
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
+        })
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            if (!data || finished) return;
+            if (data.status === 1) {
+              markPaid(data.redirect || '');
+            } else if (data.status === 2 || data.status === -1) {
+              markExpired();
+            }
+          })
+          .catch(function () {
+            // 网络短暂抖动忽略，等待下一轮
+          })
+          .finally(function () {
+            polling = false;
+          });
+      }
+
+      if (!finished) {
+        pollTimer = setInterval(pollStatus, 2000);
+      }
+    })();
+  </script>
+</body>
+</html>

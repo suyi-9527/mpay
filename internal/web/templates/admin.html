@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>mpay 管理后台</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-sub: #f8fafc;
+    --text: #0f172a;
+    --text-sub: #475569;
+    --text-muted: #94a3b8;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-soft: rgba(37, 99, 235, 0.10);
+    --wx: #07C160;
+    --wx-soft: rgba(7, 193, 96, 0.12);
+    --ali: #1677FF;
+    --ali-soft: rgba(22, 119, 255, 0.12);
+    --success: #10b981;
+    --success-soft: rgba(16, 185, 129, 0.12);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.14);
+    --danger: #ef4444;
+    --danger-soft: rgba(239, 68, 68, 0.12);
+    --radius: 14px;
+    --shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.06), 0 2px 6px -2px rgba(15, 23, 42, 0.03);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-sub: #0f172a;
+      --text: #f1f5f9;
+      --text-sub: #cbd5e1;
+      --text-muted: #64748b;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-soft: rgba(59, 130, 246, 0.18);
+      --shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.45);
+    }
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* 顶栏 */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  }
+  .topbar-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 20px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.02em;
+  }
+  .brand-logo {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #2563eb, #07c160);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .brand-tag {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* 导航 Tabs */
+  .nav-wrap {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-tabs {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tab-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 13px 16px;
+    cursor: pointer;
+    border-bottom: 2.5px solid transparent;
+    white-space: nowrap;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .tab-btn:hover {
+    color: var(--text);
+  }
+  .tab-btn.is-active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+
+  /* 主容器 */
+  .container {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 22px 20px 48px;
+  }
+  .tab-panel {
+    display: none;
+  }
+  .tab-panel.is-active {
+    display: block;
+  }
+
+  /* 通用卡片 */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .card-subtitle {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* 网格布局 */
+  .overview-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 860px) {
+    .overview-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* 按钮与表单控件 */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: var(--surface-sub);
+  }
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-sm {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    border-radius: 7px;
+  }
+  .btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+  .btn-primary:hover {
+    background: var(--primary-hover);
+  }
+  .btn-danger {
+    background: var(--danger-soft);
+    border-color: transparent;
+    color: var(--danger);
+  }
+  .btn-danger:hover {
+    background: var(--danger);
+    color: #ffffff;
+  }
+  .btn-warn {
+    background: var(--warn-soft);
+    border-color: transparent;
+    color: #d97706;
+  }
+  .btn-warn:hover {
+    background: var(--warn);
+    color: #ffffff;
+  }
+  .btn-soft {
+    background: var(--primary-soft);
+    border-color: transparent;
+    color: var(--primary);
+  }
+  .btn-soft:hover {
+    background: var(--primary);
+    color: #ffffff;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    align-items: end;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field-full {
+    grid-column: 1 / -1;
+  }
+  .field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-sub);
+  }
+  .input, .select, .textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-size: 13.5px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+  .input, .select {
+    height: 38px;
+  }
+  .textarea {
+    min-height: 76px;
+    resize: vertical;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .input:focus, .select:focus, .textarea:focus {
+    border-color: var(--primary);
+  }
+
+  /* 状态徽章 */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .badge-success {
+    background: var(--success-soft);
+    color: var(--success);
+  }
+  .badge-danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+  .badge-warn {
+    background: var(--warn-soft);
+    color: #d97706;
+  }
+  .badge-muted {
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--text-sub);
+  }
+  .badge-wx {
+    background: var(--wx-soft);
+    color: var(--wx);
+  }
+  .badge-ali {
+    background: var(--ali-soft);
+    color: var(--ali);
+  }
+
+  /* 概览字段行 */
+  .kv-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .kv-item {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 12px 14px;
+  }
+  .kv-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .kv-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .kv-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    word-break: break-all;
+    color: var(--text);
+  }
+  .monitor-qr-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 16px;
+    background: var(--surface-sub);
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+  }
+  .monitor-qr-box {
+    width: 210px;
+    height: 210px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .monitor-qr-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: none;
+  }
+  .monitor-qr-placeholder {
+    font-size: 12.5px;
+    color: #64748b;
+    padding: 12px;
+  }
+
+  /* 表格 */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    text-align: left;
+  }
+  th {
+    padding: 11px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--surface-sub);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tr:last-child td {
+    border-bottom: none;
+  }
+  tr:hover td {
+    background: rgba(148, 163, 184, 0.04);
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+  }
+  .sub-line {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .truncate {
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    vertical-align: bottom;
+  }
+  .row-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .empty-cell {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--text-muted);
+    font-size: 13.5px;
+  }
+
+  /* 工具栏与分页 */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .toolbar-filters {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 14px;
+    margin-top: 6px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-sub);
+    flex-wrap: wrap;
+  }
+
+  /* 模态框 (Token 登录 & 新商户私钥提示) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .modal-backdrop.is-open {
+    display: flex;
+  }
+  .modal {
+    width: 100%;
+    max-width: 560px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.35);
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+  .modal-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .modal-desc {
+    font-size: 13.5px;
+    color: var(--text-sub);
+    margin-bottom: 16px;
+  }
+  .alert-warn {
+    background: var(--warn-soft);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #b45309;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    line-height: 1.55;
+  }
+  @media (prefers-color-scheme: dark) {
+    .alert-warn {
+      color: #fcd34d;
+    }
+  }
+  .code-block {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 220px;
+    overflow-y: auto;
+    margin-bottom: 14px;
+    color: var(--text);
+  }
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-14px);
+    background: rgba(15, 23, 42, 0.94);
+    color: #ffffff;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 100;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  }
+  .toast.is-show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .toast.is-error {
+    background: #dc2626;
+  }
+</style>
+</head>
+<body>
+
+  <!-- 顶部栏 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-logo">M</span>
+        <span>mpay 管理后台</span>
+        <span class="brand-tag">易支付 V2</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="topMonitorBadge" class="badge badge-muted">
+          <span class="dot"></span>
+          <span>监控状态检测中</span>
+        </span>
+        <button type="button" class="btn btn-sm" id="changeTokenBtn">更换密钥</button>
+        <button type="button" class="btn btn-sm btn-danger" id="logoutBtn">退出</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 5 模块 Tab 导航 -->
+  <nav class="nav-wrap" aria-label="主导航">
+    <div class="nav-tabs" id="navTabs">
+      <button type="button" class="tab-btn is-active" data-tab="overview">系统概览</button>
+      <button type="button" class="tab-btn" data-tab="merchants">商户管理</button>
+      <button type="button" class="tab-btn" data-tab="qrcodes">收款码管理</button>
+      <button type="button" class="tab-btn" data-tab="orders">订单中心</button>
+      <button type="button" class="tab-btn" data-tab="payments">收款流水</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- 1. 系统概览 -->
+    <section id="panel-overview" class="tab-panel is-active">
+      <div class="overview-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">网关与监控状态</div>
+              <div class="card-subtitle">实时查看收款手机心跳及网关接入参数</div>
+            </div>
+            <button type="button" class="btn btn-sm" id="refreshOverviewBtn">刷新状态</button>
+          </div>
+
+          <div class="kv-list">
+            <div class="kv-item">
+              <div class="kv-top">
+                <span class="kv-label">监控端运行状态</span>
+                <span id="ovOnlineBadge" class="badge badge-muted"><span class="dot"></span><span>加载中</span></span>
+              </div>
+              <div class="kv-val" id="ovLastHeart">最后心跳：--</div>
+            </div>
+
+            <div class="kv-item">
+              <div class="kv-top">
+                <span class="kv-label">网关 API 地址（EPAY_URL）</span>
+                <button type="button" class="btn btn-sm btn-soft" data-copy-target="ovApiUrl">复制地址</button>
+              </div>
+              <div class="kv-val" id="ovApiUrl">--</div>
+            </div>
+
+            <div class="kv-item">
+              <div class="kv-top">
+                <span class="kv-label">V免签监控 APP 配置串</span>
+                <button type="button" class="btn btn-sm btn-soft" data-copy-target="ovMonitorConfig">复制配置串</button>
+              </div>
+              <div class="kv-val" id="ovMonitorConfig">--</div>
+            </div>
+
+            <div class="kv-item">
+              <div class="kv-top">
+                <span class="kv-label">平台 RSA 公钥（EPAY_PLATFORM_PUBLIC_KEY）</span>
+                <button type="button" class="btn btn-sm btn-soft" data-copy-target="ovPlatformPub">复制平台公钥</button>
+              </div>
+              <div class="kv-val" id="ovPlatformPub" style="max-height:96px;overflow-y:auto;">--</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">监控 APP 扫码配置</div>
+              <div class="card-subtitle">使用监控端 APK「扫码配置」一键绑定服务器与通讯密钥</div>
+            </div>
+          </div>
+          <div class="monitor-qr-card">
+            <div class="monitor-qr-box">
+              <span id="monitorQrPlaceholder" class="monitor-qr-placeholder">正在加载配置二维码...</span>
+              <img id="monitorQrImg" alt="监控APP扫码配置二维码">
+            </div>
+            <div style="font-size:13px;color:var(--text-sub);max-width:300px;">
+              请确保收款手机开启微信/支付宝收款通知权限，并保持监控服务常驻后台。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 商户管理 -->
+    <section id="panel-merchants" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">新建接入商户</div>
+            <div class="card-subtitle">支持自动生成 RSA 密钥对，兼容彩虹易支付 V2 SDK 无缝接入</div>
+          </div>
+        </div>
+        <form id="createMerchantForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="mNameInput">商户名称 *</label>
+              <input id="mNameInput" class="input" type="text" placeholder="例如：个人博客 / 自有工具站" required>
+            </div>
+            <div class="field field-full">
+              <label for="mPubKeyInput">商户 RSA 公钥（选填 —— 留空由系统自动生成 RSA 密钥对）</label>
+              <textarea id="mPubKeyInput" class="textarea" placeholder="留空自动生成密钥对并在弹窗中返回商户私钥；如自备密钥可在此粘贴 Base64 / PEM 公钥"></textarea>
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary" id="createMerchantBtn">+ 创建商户</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">商户列表</div>
+            <div class="card-subtitle">管理所有已创建的商户 PID 与接入状态</div>
+          </div>
+          <button type="button" class="btn btn-sm" id="refreshMerchantsBtn">刷新列表</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>商户 PID</th>
+                <th>商户名称</th>
+                <th>商户公钥</th>
+                <th>状态</th>
+                <th>创建时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="merchantsTbody">
+              <tr><td colspan="6" class="empty-cell">加载中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 收款码管理 -->
+    <section id="panel-qrcodes" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">新增收款码</div>
+            <div class="card-subtitle">请先用草料/扫码工具将微信或支付宝收款码图片解析为原始链接再填入</div>
+          </div>
+        </div>
+        <form id="createQrForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="qrTypeInput">支付方式 *</label>
+              <select id="qrTypeInput" class="select">
+                <option value="wxpay">微信支付 (wxpay)</option>
+                <option value="alipay">支付宝 (alipay)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="qrAmountInput">金额（元，留空或 0 为通用码）</label>
+              <input id="qrAmountInput" class="input" type="text" placeholder="0 表示通用码，或如 10.00 定额码">
+            </div>
+            <div class="field">
+              <label for="qrRemarkInput">备注（选填）</label>
+              <input id="qrRemarkInput" class="input" type="text" placeholder="例如：主力微信商家码">
+            </div>
+            <div class="field field-full">
+              <label for="qrContentInput">收款码解析链接 (content) *</label>
+              <input id="qrContentInput" class="input mono" type="text" placeholder="如 wxp://f2f0... 或 https://qr.alipay.com/..." required>
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary" id="createQrBtn">+ 添加收款码</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">收款码列表</div>
+            <div class="card-subtitle">优先匹配相同实付金额的定额码，无定额码时自动使用通用码</div>
+          </div>
+          <button type="button" class="btn btn-sm" id="refreshQrcodesBtn">刷新列表</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>支付方式</th>
+                <th>码类型 / 金额</th>
+                <th>收款码链接摘要</th>
+                <th>备注</th>
+                <th>状态</th>
+                <th>创建时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="qrcodesTbody">
+              <tr><td colspan="8" class="empty-cell">加载中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 订单中心 -->
+    <section id="panel-orders" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">订单中心</div>
+            <div class="card-subtitle">查询交易明细、预览收银台、执行人工补单或手动重发异步回调</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-filters">
+            <select id="orderStatusFilter" class="select" style="width:150px;">
+              <option value="">全部支付状态</option>
+              <option value="0">0 - 待支付</option>
+              <option value="1">1 - 已支付</option>
+              <option value="2">2 - 已关闭</option>
+            </select>
+            <input id="orderPidFilter" class="input" type="text" placeholder="按商户 PID 筛选" style="width:165px;">
+            <button type="button" class="btn btn-primary" id="searchOrdersBtn">筛选查询</button>
+            <button type="button" class="btn" id="resetOrdersBtn">重置</button>
+          </div>
+          <button type="button" class="btn btn-sm" id="refreshOrdersBtn">刷新当前页</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>平台单号 / 商户单号</th>
+                <th>商户 PID</th>
+                <th>商品名称</th>
+                <th>方式</th>
+                <th>下单 / 实付金额</th>
+                <th>支付状态</th>
+                <th>回调通知</th>
+                <th>创建时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTbody">
+              <tr><td colspan="9" class="empty-cell">加载中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <div id="ordersPageInfo">共 0 条记录，第 1 / 1 页</div>
+          <div class="row-actions">
+            <button type="button" class="btn btn-sm" id="ordersPrevBtn" disabled>上一页</button>
+            <button type="button" class="btn btn-sm" id="ordersNextBtn" disabled>下一页</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 收款流水 -->
+    <section id="panel-payments" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">监控端收款流水</div>
+            <div class="card-subtitle">排查超时付款、用户付错尾差金额等未自动匹配到账记录</div>
+          </div>
+          <div class="row-actions">
+            <select id="paymentMatchedFilter" class="select" style="width:190px;height:34px;">
+              <option value="">全部收款流水</option>
+              <option value="0">仅看未匹配到账 (matched=0)</option>
+              <option value="1">仅看已匹配流水 (matched=1)</option>
+            </select>
+            <button type="button" class="btn btn-sm" id="refreshPaymentsBtn">刷新流水</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>支付方式</th>
+                <th>实付金额</th>
+                <th>匹配状态</th>
+                <th>关联平台单号</th>
+                <th>原始推送参数</th>
+                <th>推送时间</th>
+              </tr>
+            </thead>
+            <tbody id="paymentsTbody">
+              <tr><td colspan="7" class="empty-cell">加载中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Admin Token 登录抽屉 / 模态框 -->
+  <div id="tokenModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tokenModalTitle">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-title" id="tokenModalTitle">管理员身份验证</div>
+      <div class="modal-desc" id="tokenModalDesc">请输入服务端配置文件中的 <code>admin_token</code> 以访问管理接口。密钥仅保存在当前浏览器本地。</div>
+      <form id="tokenForm">
+        <div class="field">
+          <label for="adminTokenInput">Admin Token</label>
+          <input id="adminTokenInput" class="input mono" type="password" placeholder="输入管理员 Bearer Token" autocomplete="current-password" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="cancelTokenBtn" style="display:none;">取消</button>
+          <button type="submit" class="btn btn-primary">保存并验证</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 新建商户密钥仅显示一次模态框 -->
+  <div id="secretModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="secretModalTitle">
+    <div class="modal">
+      <div class="modal-title" id="secretModalTitle">商户创建成功 — 请立即保存密钥</div>
+      <div class="alert-warn">
+        ⚠️ 商户私钥仅显示这一次，平台不保存，请立即妥善保存！关闭本窗口后将无法再次查看商户私钥。
+      </div>
+
+      <div class="field" style="margin-bottom:10px;">
+        <label>完整环境变量配置片段（可直接用于 SDK / .env）</label>
+      </div>
+      <pre id="secretEnvBlock" class="code-block"></pre>
+
+      <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="copyEnvBlockBtn">一键复制完整环境变量片段</button>
+        <button type="button" class="btn" id="closeSecretModalBtn">我已妥善保存，关闭窗口</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var TOKEN_KEY = 'mpay_admin_token';
+      var currentTab = 'overview';
+      var monitorQrObjectUrl = null;
+
+      // 订单分页状态
+      var orderState = {
+        page: 1,
+        size: 20,
+        total: 0
+      };
+
+      // 缓存列表数据以便安全操作（避免内联拼接大段密钥）
+      var merchantsCache = {};
+      var qrcodesCache = {};
+      var ordersCache = {};
+
+      var toastEl = document.getElementById('toast');
+      var toastTimer = null;
+
+      function showToast(msg, isError) {
+        toastEl.textContent = msg;
+        toastEl.className = isError ? 'toast is-show is-error' : 'toast is-show';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove('is-show');
+        }, 2400);
+      }
+
+      function escapeHtml(val) {
+        if (val === null || val === undefined) return '';
+        return String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatCents(cents) {
+        var n = Number(cents || 0);
+        if (!isFinite(n)) return '0.00';
+        var sign = n < 0 ? '-' : '';
+        var abs = Math.abs(Math.round(n));
+        var yuan = Math.floor(abs / 100);
+        var rem = String(abs % 100);
+        if (rem.length < 2) rem = '0' + rem;
+        return sign + yuan + '.' + rem;
+      }
+
+      function formatTime(iso) {
+        if (!iso || String(iso).indexOf('0001-01-01') === 0) return '-';
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso);
+        var pad = function (x) { return x < 10 ? '0' + x : String(x); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+          ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      }
+
+      function copyText(str, okMsg) {
+        var text = String(str || '');
+        if (!text || text === '--') {
+          showToast('暂无可复制内容', true);
+          return;
+        }
+        var done = function () { showToast(okMsg || '已复制到剪贴板'); };
+        var fail = function () { showToast('复制失败，请手动选中复制', true); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(fail);
+          return;
+        }
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          ok ? done() : fail();
+        } catch (e) {
+          fail();
+        }
+      }
+
+      function getToken() {
+        return (localStorage.getItem(TOKEN_KEY) || '').trim();
+      }
+
+      // Token 弹窗控制
+      var tokenModal = document.getElementById('tokenModal');
+      var adminTokenInput = document.getElementById('adminTokenInput');
+      var cancelTokenBtn = document.getElementById('cancelTokenBtn');
+      var tokenModalDesc = document.getElementById('tokenModalDesc');
+
+      function openTokenModal(reason, allowCancel) {
+        if (reason) {
+          tokenModalDesc.textContent = reason;
+        } else {
+          tokenModalDesc.textContent = '请输入服务端配置文件中的 admin_token 以访问管理接口。密钥仅保存在当前浏览器本地。';
+        }
+        cancelTokenBtn.style.display = allowCancel ? 'inline-flex' : 'none';
+        adminTokenInput.value = getToken();
+        tokenModal.classList.add('is-open');
+        setTimeout(function () { adminTokenInput.focus(); }, 60);
+      }
+
+      function closeTokenModal() {
+        tokenModal.classList.remove('is-open');
+      }
+
+      document.getElementById('changeTokenBtn').addEventListener('click', function () {
+        openTokenModal('输入新的 Admin Token 以更换当前浏览器保存的管理密钥。', Boolean(getToken()));
+      });
+
+      cancelTokenBtn.addEventListener('click', function () {
+        closeTokenModal();
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', function () {
+        localStorage.removeItem(TOKEN_KEY);
+        showToast('已清除本地管理密钥');
+        openTokenModal('您已退出登录，请重新输入 Admin Token 继续管理。', false);
+      });
+
+      document.getElementById('tokenForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var val = adminTokenInput.value.trim();
+        if (!val) {
+          showToast('Token 不能为空', true);
+          return;
+        }
+        localStorage.setItem(TOKEN_KEY, val);
+        closeTokenModal();
+        loadActiveTab(true);
+      });
+
+      // 统一 API 请求封装
+      function apiFetch(url, options) {
+        var tok = getToken();
+        if (!tok) {
+          openTokenModal('请先输入 Admin Token 登录管理后台。', false);
+          return Promise.reject(new Error('NO_TOKEN'));
+        }
+        var opts = options || {};
+        var headers = opts.headers ? Object.assign({}, opts.headers) : {};
+        headers['Authorization'] = 'Bearer ' + tok;
+        if (opts.json !== undefined) {
+          headers['Content-Type'] = 'application/json';
+          opts.body = JSON.stringify(opts.json);
+          delete opts.json;
+        }
+        opts.headers = headers;
+        opts.cache = 'no-store';
+
+        return fetch(url, opts).then(function (res) {
+          if (res.status === 401) {
+            openTokenModal('Admin Token 验证未通过 (401)，请检查后重新输入。', false);
+            throw new Error('UNAUTHORIZED');
+          }
+          return res.json().then(function (body) {
+            if (!body || body.code !== 0) {
+              var errMsg = (body && body.msg) ? body.msg : ('请求失败 (' + res.status + ')');
+              throw new Error(errMsg);
+            }
+            return body.data;
+          });
+        });
+      }
+
+      function renderTypeBadge(type) {
+        if (type === 'wxpay') {
+          return '<span class="badge badge-wx">微信支付</span>';
+        }
+        if (type === 'alipay') {
+          return '<span class="badge badge-ali">支付宝</span>';
+        }
+        return '<span class="badge badge-muted">' + escapeHtml(type) + '</span>';
+      }
+
+      // ========== 1. 系统概览 ==========
+      function updateMonitorBadge(el, online) {
+        if (online) {
+          el.className = 'badge badge-success';
+          el.innerHTML = '<span class="dot"></span><span>监控端在线</span>';
+        } else {
+          el.className = 'badge badge-danger';
+          el.innerHTML = '<span class="dot"></span><span>监控端离线</span>';
+        }
+      }
+
+      function loadMonitorQrCode() {
+        var tok = getToken();
+        if (!tok) return;
+        var img = document.getElementById('monitorQrImg');
+        var ph = document.getElementById('monitorQrPlaceholder');
+        ph.textContent = '正在加载配置二维码...';
+        ph.style.display = 'block';
+        img.style.display = 'none';
+
+        fetch('/admin/api/monitor_qrcode.png', {
+          method: 'GET',
+          cache: 'no-store',
+          headers: { 'Authorization': 'Bearer ' + tok }
+        })
+          .then(function (res) {
+            if (res.status === 401) {
+              openTokenModal('Admin Token 验证未通过 (401)，请重新输入。', false);
+              throw new Error('UNAUTHORIZED');
+            }
+            if (!res.ok) throw new Error('二维码生成失败');
+            return res.blob();
+          })
+          .then(function (blob) {
+            if (monitorQrObjectUrl) {
+              URL.revokeObjectURL(monitorQrObjectUrl);
+            }
+            monitorQrObjectUrl = URL.createObjectURL(blob);
+            img.src = monitorQrObjectUrl;
+            img.style.display = 'block';
+            ph.style.display = 'none';
+          })
+          .catch(function (err) {
+            if (err && err.message === 'UNAUTHORIZED') return;
+            ph.textContent = '二维码加载失败，请点击刷新重试';
+          });
+      }
+
+      function loadOverview() {
+        apiFetch('/admin/api/overview')
+          .then(function (data) {
+            var online = Boolean(data && data.monitor_online);
+            updateMonitorBadge(document.getElementById('ovOnlineBadge'), online);
+            updateMonitorBadge(document.getElementById('topMonitorBadge'), online);
+
+            var heart = (data && data.monitor_last_heart) ? data.monitor_last_heart : '暂无心跳上报记录';
+            document.getElementById('ovLastHeart').textContent = '最后心跳：' + heart;
+            document.getElementById('ovApiUrl').textContent = (data && data.api_url) || '--';
+            document.getElementById('ovMonitorConfig').textContent = (data && data.monitor_config) || '--';
+            document.getElementById('ovPlatformPub').textContent = (data && data.platform_public_key) || '--';
+          })
+          .catch(function (err) {
+            if (err.message !== 'NO_TOKEN' && err.message !== 'UNAUTHORIZED') {
+              showToast(err.message, true);
+            }
+          });
+        loadMonitorQrCode();
+      }
+
+      document.getElementById('refreshOverviewBtn').addEventListener('click', loadOverview);
+
+      // 概览一键复制按钮
+      document.getElementById('panel-overview').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-copy-target]');
+        if (!btn) return;
+        var targetId = btn.getAttribute('data-copy-target');
+        var el = document.getElementById(targetId);
+        if (el) copyText(el.textContent.trim());
+      });
+
+      // ========== 2. 商户管理 ==========
+      var secretModal = document.getElementById('secretModal');
+      var secretEnvBlock = document.getElementById('secretEnvBlock');
+
+      function openSecretModal(info) {
+        var pid = (info.merchant && info.merchant.pid) ? info.merchant.pid : '';
+        var envLines = [
+          'EPAY_URL=' + (info.api_url || ''),
+          'EPAY_PID=' + pid,
+          'EPAY_PLATFORM_PUBLIC_KEY=' + (info.platform_public_key || ''),
+          'EPAY_MERCHANT_PRIVATE_KEY=' + (info.merchant_private_key || '')
+        ].join('\n');
+        secretEnvBlock.textContent = envLines;
+        secretModal.classList.add('is-open');
+      }
+
+      document.getElementById('copyEnvBlockBtn').addEventListener('click', function () {
+        copyText(secretEnvBlock.textContent, '已复制完整环境变量配置片段');
+      });
+      document.getElementById('closeSecretModalBtn').addEventListener('click', function () {
+        secretEnvBlock.textContent = '';
+        secretModal.classList.remove('is-open');
+      });
+
+      function loadMerchants() {
+        var tbody = document.getElementById('merchantsTbody');
+        apiFetch('/admin/api/merchants')
+          .then(function (list) {
+            var arr = Array.isArray(list) ? list : [];
+            merchantsCache = {};
+            if (arr.length === 0) {
+              tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">暂无商户，请在上方表单创建第一个接入商户</td></tr>';
+              return;
+            }
+            var html = '';
+            for (var i = 0; i < arr.length; i++) {
+              var m = arr[i];
+              merchantsCache[m.pid] = m;
+              var pubShort = m.public_key ? (m.public_key.slice(0, 22) + '...' + m.public_key.slice(-14)) : '-';
+              var statusBadge = m.status === 1
+                ? '<span class="badge badge-success">启用中</span>'
+                : '<span class="badge badge-muted">已禁用</span>';
+              var toggleBtn = m.status === 1
+                ? '<button type="button" class="btn btn-sm btn-danger" data-action="toggle-merchant" data-pid="' + escapeHtml(m.pid) + '" data-next="0">禁用</button>'
+                : '<button type="button" class="btn btn-sm btn-soft" data-action="toggle-merchant" data-pid="' + escapeHtml(m.pid) + '" data-next="1">启用</button>';
+
+              html += '<tr>' +
+                '<td class="mono"><strong>' + escapeHtml(m.pid) + '</strong></td>' +
+                '<td>' + escapeHtml(m.name) + '</td>' +
+                '<td><span class="mono truncate" title="' + escapeHtml(m.public_key) + '">' + escapeHtml(pubShort) + '</span> ' +
+                  '<button type="button" class="btn btn-sm" data-action="copy-merchant-pub" data-pid="' + escapeHtml(m.pid) + '">复制</button></td>' +
+                '<td>' + statusBadge + '</td>' +
+                '<td class="mono">' + escapeHtml(formatTime(m.created_at)) + '</td>' +
+                '<td><div class="row-actions">' + toggleBtn + '</div></td>' +
+              '</tr>';
+            }
+            tbody.innerHTML = html;
+          })
+          .catch(function (err) {
+            if (err.message !== 'NO_TOKEN' && err.message !== 'UNAUTHORIZED') {
+              tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">' + escapeHtml(err.message) + '</td></tr>';
+            }
+          });
+      }
+
+      document.getElementById('refreshMerchantsBtn').addEventListener('click', loadMerchants);
+
+      document.getElementById('createMerchantForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var nameEl = document.getElementById('mNameInput');
+        var pubEl = document.getElementById('mPubKeyInput');
+        var btn = document.getElementById('createMerchantBtn');
+        var name = nameEl.value.trim();
+        if (!name) {
+          showToast('商户名称不能为空', true);
+          return;
+        }
+        btn.disabled = true;
+        apiFetch('/admin/api/merchants', {
+          method: 'POST',
+          json: {
+            name: name,
+            public_key: pubEl.value.trim()
+          }
+        })
+          .then(function (data) {
+            nameEl.value = '';
+            pubEl.value = '';
+            loadMerchants();
+            if (data && data.merchant_private_key) {
+              openSecretModal(data);
+            } else {
+              var pid = (data && data.merchant && data.merchant.pid) ? data.merchant.pid : '';
+              showToast('商户创建成功 (PID: ' + pid + ')');
+            }
+          })
+          .catch(function (err) {
+            if (err.message !== 'NO_TOKEN' && err.message !== 'UNAUTHORIZED') {
+              showToast(err.message, true);
+            }
+          })
+          .finally(function () {
+            btn.disabled = false;
+          });
+      });
+
+      document.getElementById('merchantsTbody').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        var action = btn.getAttribute('data-action');
+        var pid = btn.getAttribute('data-pid');
+        if (action === 'copy-merchant-pub') {
+          var m = merchantsCache[pid];
+          if (m) copyText(m.public_key, '已复制商户 ' + pid + ' 公钥');
+        } else if (action === 'toggle-merchant') {
+          var nextStatus = parseInt(btn.getAttribute('data-next') || '0', 10);
+          btn.disabled = true;
+          apiFetch('/admin/api/merchants/' + encodeURIComponent(pid), {
+            method: 'PATCH',
+            json: { status: nextStatus }
+          })
+            .then(function () {
+              showToast(nextStatus === 1 ? '商户已启用' : '商户已禁用');
+              loadMerchants();
+            })
+            .catch(function (err) {
+              btn.disabled = false;
+              showToast(err.message, true);
+            });
+        }
+      });
+
+      // ========== 3. 收款码管理 ==========
+      function loadQRCodes() {
+        var tbody = document.getElementById('qrcodesTbody');
+        apiFetch('/admin/api/qrcodes')
+          .then(function (list) {
+            var arr = Array.isArray(list) ? list : [];
+            qrcodesCache = {};
+            if (arr.length === 0) {
+              tbody.innerHTML = '<tr><td colspan="8" class="empty-cell">暂未录入收款码，请先添加微信或支付宝通用收款码</td></tr>';
+              return;
+            }
+            var html = '';
+            for (var i = 0; i < arr.length; i++) {
+              var q = arr[i];
+              qrcodesCache[q.id] = q;
+              var amountCell = Number(q.amount) === 0
+                ? '<span class="badge badge-soft" style="background:var(--primary-soft);color:var(--primary);">通用码</span>'
+                : '<span class="mono"><strong>￥' + escapeHtml(formatCents(q.amount)) + '</strong></span> <span class="sub-line">(定额码)</span>';
+              var statusBadge = q.status === 1
+                ? '<span class="badge badge-success">启用</span>'
+                : '<span class="badge badge-muted">禁用</span>';
+              var toggleBtn = q.status === 1
+                ? '<button type="button" class="btn btn-sm" data-action="toggle-qr" data-id="' + q.id + '" data-next="0">禁用</button>'
+                : '<button type="button" class="btn btn-sm btn-soft" data-action="toggle-qr" data-id="' + q.id + '" data-next="1">启用</button>';
+
+              html += '<tr>' +
+                '<td class="mono">#' + q.id + '</td>' +
+                '<td>' + renderTypeBadge(q.type) + '</td>' +
+                '<td>' + amountCell + '</td>' +
+                '<td><span class="mono truncate" title="' + escapeHtml(q.content) + '">' + escapeHtml(q.content) + '</span> ' +
+                  '<button type="button" class="btn btn-sm" data-action="copy-qr" data-id="' + q.id + '">复制</button></td>' +
+                '<td>' + (q.remark ? escapeHtml(q.remark) : '<span style="color:var(--text-muted)">-</span>') + '</td>' +
+                '<td>' + statusBadge + '</td>' +
+                '<td class="mono">' + escapeHtml(formatTime(q.created_at)) + '</td>' +
+                '<td><div class="row-actions">' +
+                  toggleBtn +
+                  '<button type="button" class="btn btn-sm btn-danger" data-action="delete-qr" data-id="' + q.id + '">删除</button>' +
+                '</div></td>' +
+              '</tr>';
+            }
+            tbody.innerHTML = html;
+          })
+          .catch(function (err) {
+            if (err.message !== 'NO_TOKEN' && err.message !== 'UNAUTHORIZED') {
+              tbody.innerHTML = '<tr><td colspan="8" class="empty-cell">' + escapeHtml(err.message) + '</td></tr>';
+            }
+          });
+      }
+
+      document.getElementById('refreshQrcodesBtn').addEventListener('click', loadQRCodes);
+
+      document.getElementById('createQrForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var typeEl = document.getElementById('qrTypeInput');
+        var amountEl = document.getElementById('qrAmountInput');
+        var contentEl = document.getElementById('qrContentInput');
+        var remarkEl = document.getElementById('qrRemarkInput');
+        var btn = document.getElementById('createQrBtn');
+
+        var content = contentEl.value.trim();
+        if (!content) {
+          showToast('收款码解析链接不能为空', true);
+          return;
+        }
+        var amountStr = amountEl.value.trim() || '0';
+        btn.disabled = true;
+        apiFetch('/admin/api/qrcodes', {
+          method: 'POST',
+          json: {
+            type: typeEl.value,
+            amount: amountStr,
+            content: content,
+            remark: remarkEl.value.trim()
+          }
+        })
+          .then(function () {
+            amountEl.value = '';
+            contentEl.value = '';
+            remarkEl.value = '';
+            showToast('收款码添加成功');
+            loadQRCodes();
+          })
+          .catch(function (err) {
+            if (err.message !== 'NO_TOKEN' && err.message !== 'UNAUTHORIZED') {
+              showToast(err.message, true);
+            }
+          })
+          .finally(function () {
+            btn.disabled = false;
+          });
+      });
+
+      document.getElementById('qrcodesTbody').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        var action = btn.getAttribute('data-action');
+        var id = btn.getAttribute('data-id');
+        if (action === 'copy-qr') {
+          var q = qrcodesCache[id];
+          if (q) copyText(q.content, '已复制收款码链接');
+        } else if (action === 'toggle-qr') {
+          var nextStatus = parseInt(btn.getAttribute('data-next') || '0', 10);
+          btn.disabled = true;
+          apiFetch('/admin/api/qrcodes/' + encodeURIComponent(id), {
+            method: 'PATCH',
+            json: { status: nextStatus }
+          })
+            .then(function () {
+              showToast(nextStatus === 1 ? '收款码已启用' : '收款码已禁用');
+              loadQRCodes();
+            })
+            .catch(function (err) {
+              btn.disabled = false;
+              showToast(err.message, true);
+            });
+        } else if (action === 'delete-qr') {
+          if (!window.confirm('确定要永久删除收款码 #' + id + ' 吗？')) return;
+          btn.disabled = true;
+          apiFetch('/admin/api/qrcodes/' + encodeURIComponent(id), {
+            method: 'DELETE'
+          })
+            .then(function () {
+              showToast('收款码已删除');
+              loadQRCodes();
+            })
+            .catch(function (err) {
+              btn.disabled = false;
+              showToast(err.message, true);
+            });
+        }
+      });
+
+      // ========== 4. 订单中心 ==========
+      function renderOrderStatus(s) {
+        if (s === 1) return '<span class="badge badge-success">已支付</span>';
+        if (s === 0) return '<span class="badge badge-warn">待支付</span>';
+        if (s === 2) return '<span class="badge badge-muted">已关闭</span>';
+        return '<span class="badge badge-muted">' + escapeHtml(s) + '</span>';
+      }
+
+      function renderNotifyStatus(order) {
+        var ns = order.notify_status;
+        var cnt = order.notify_count || 0;
+        var retryText = '<div class="sub-line">重试 ' + cnt + ' 次</div>';
+        if (order.status !== 1 && ns === 0 && cnt === 0) {
+          return '<span class="badge badge-muted">待通知</span>' + retryText;
+        }
+        if (ns === 1) return '<span class="badge badge-success">通知成功</span>' + retryText;
+        if (ns === 2) return '<span class="badge badge-danger">通知失败</span>' + retryText;
+        return '<span class="badge badge-warn">待通知</span>' + retryText;
+      }
+
+      function loadOrders() {
+        var tbody = document.getElementById('ordersTbody');
+        var statusVal = document.getElementById('orderStatusFilter').value;
+        var pidVal = document.getElementById('orderPidFilter').value.trim();
+
+        var qs = 'page=' + orderState.page + '&size=' + orderState.size;
+        if (statusVal !== '') qs += '&status=' + encodeURIComponent(statusVal);
+        if (pidVal !== '') qs += '&pid=' + encodeURIComponent(pidVal);
+
+        apiFetch('/admin/api/orders?' + qs)
+          .then(function (data) {
+            var total = Number((data && data.total) || 0);
+            var arr = (data && Array.isArray(data.list)) ? data.list : [];
+            orderState.total = total;
+            ordersCache = {};
+
+            var totalPages = Math.max(1, Math.ceil(total / orderState.size));
+            document.getElementById('ordersPageInfo').textContent =
+              '共 ' + total + ' 条记录，第 ' + orderState.page + ' / ' + totalPages + ' 页';
+            document.getElementById('ordersPrevBtn').disabled = orderState.page <= 1;
+            document.getElementById('ordersNextBtn').disabled = orderState.page >= totalPages;
+
+            if (arr.length === 0) {
+              tbody.innerHTML = '<tr><td colspan="9" class="empty-cell">没有符合筛选条件的订单记录</td></tr>';
+              return;
+            }
+
+            var html = '';
+            for (var i = 0; i < arr.length; i++) {
+              var o = arr[i];
+              ordersCache[o.trade_no] = o;
+              var diffStyle = o.real_money !== o.money ? 'color:var(--primary);font-weight:700;' : 'font-weight:700;';
+              var actions = '<a class="btn btn-sm" href="/pay/' + encodeURIComponent(o.trade_no) + '" target="_blank" rel="noopener">收银台</a>';
+              if (o.status === 0 || o.status === 2) {
+                actions += '<button type="button" class="btn btn-sm btn-warn" data-action="mark-paid" data-trade="' + escapeHtml(o.trade_no) + '">人工补单</button>';
+              }
+              if (o.status === 1) {
+                actions += '<button type="button" class="btn btn-sm btn-soft" data-action="renotify" data-trade="' + escapeHtml(o.trade_no) + '">重发通知</button>';
+              }
+
+              var timeHtml = '<div class="mono">' + escapeHtml(formatTime(o.created_at)) + '</div>';
+              if (o.paid_at) {
+                timeHtml += '<div class="sub-line mono">付: ' + escapeHtml(formatTime(o.paid_at)) + '</div>';
+              }
+
+              html += '<tr>' +
+                '<td>' +
+                  '<div class="mono"><strong>' + escapeHtml(o.trade_no) + '</strong></div>' +
+                  '<div class="sub-line mono">商户单: ' + escapeHtml(o.out_trade_no) + '</div>' +
+                '</td>' +
+                '<td class="mono">' + escapeHtml(o.pid) + '</td>' +
+                '<td><span class="truncate" style="max-width:170px;" title="' + escapeHtml(o.name) + '">' + escapeHtml(o.name || '-') + '</span></td>' +
+                '<td>' + renderTypeBadge(o.type) + '</td>' +
+                '<td class="mono">' +
+                  '<div>下单: ￥' + escapeHtml(formatCents(o.money)) + '</div>' +
+                  '<div style="' + diffStyle + '">实付: ￥' + escapeHtml(formatCents(o.real_money)) + '</div>' +
+                '</td>' +
+                '<td>' + renderOrderStatus(o.status) + '</td>' +
+                '<td>' + renderNotifyStatus(o) + '</td>' +
+                '<td>' + timeHtml + '</td>' +
+                '<td><div class="row-actions">' + actions + '</div></td>' +
+              '</tr>';
+            }
+            tbody.innerHTML = html;
+          })
+          .catch(function (err) {
+            if (err.message !== 'NO_TOKEN' && err.message !== 'UNAUTHORIZED') {
+              tbody.innerHTML = '<tr><td colspan="9" class="empty-cell">' + escapeHtml(err.message) + '</td></tr>';
+            }
+          });
+      }
+
+      document.getElementById('searchOrdersBtn').addEventListener('click', function () {
+        orderState.page = 1;
+        loadOrders();
+      });
+      document.getElementById('resetOrdersBtn').addEventListener('click', function () {
+        document.getElementById('orderStatusFilter').value = '';
+        document.getElementById('orderPidFilter').value = '';
+        orderState.page = 1;
+        loadOrders();
+      });
+      document.getElementById('refreshOrdersBtn').addEventListener('click', loadOrders);
+      document.getElementById('ordersPrevBtn').addEventListener('click', function () {
+        if (orderState.page > 1) {
+          orderState.page--;
+          loadOrders();
+        }
+      });
+      document.getElementById('ordersNextBtn').addEventListener('click', function () {
+        orderState.page++;
+        loadOrders();
+      });
+
+      document.getElementById('ordersTbody').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        var action = btn.getAttribute('data-action');
+        var tradeNo = btn.getAttribute('data-trade');
+        var o = ordersCache[tradeNo];
+
+        if (action === 'mark-paid') {
+          var amountTip = o ? ('（实付 ￥' + formatCents(o.real_money) + '，商户单号 ' + o.out_trade_no + '）') : '';
+          if (!window.confirm('确定对订单 ' + tradeNo + amountTip + ' 执行【人工补单】吗？\n补单后订单将标记为已支付并立即向商户发送异步通知。')) {
+            return;
+          }
+          btn.disabled = true;
+          apiFetch('/admin/api/orders/' + encodeURIComponent(tradeNo) + '/paid', {
+            method: 'POST'
+          })
+            .then(function () {
+              showToast('人工补单成功，已触发回调通知');
+              loadOrders();
+            })
+            .catch(function (err) {
+              btn.disabled = false;
+              showToast(err.message, true);
+            });
+        } else if (action === 'renotify') {
+          btn.disabled = true;
+          apiFetch('/admin/api/orders/' + encodeURIComponent(tradeNo) + '/renotify', {
+            method: 'POST'
+          })
+            .then(function () {
+              showToast('已加入异步通知队列重发');
+              setTimeout(loadOrders, 800);
+            })
+            .catch(function (err) {
+              btn.disabled = false;
+              showToast(err.message, true);
+            });
+        }
+      });
+
+      // ========== 5. 收款流水 ==========
+      function loadPayments() {
+        var tbody = document.getElementById('paymentsTbody');
+        var matched = document.getElementById('paymentMatchedFilter').value;
+        var url = '/admin/api/payments';
+        if (matched !== '') {
+          url += '?matched=' + encodeURIComponent(matched);
+        }
+        apiFetch(url)
+          .then(function (list) {
+            var arr = Array.isArray(list) ? list : [];
+            if (arr.length === 0) {
+              tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">暂无监控端收款推送流水</td></tr>';
+              return;
+            }
+            var html = '';
+            for (var i = 0; i < arr.length; i++) {
+              var p = arr[i];
+              var matchBadge = p.matched
+                ? '<span class="badge badge-success">已匹配</span>'
+                : '<span class="badge badge-danger">未匹配到账</span>';
+              var tradeCell = p.trade_no
+                ? '<a class="mono" style="color:var(--primary);text-decoration:none;font-weight:600;" href="/pay/' + encodeURIComponent(p.trade_no) + '" target="_blank" rel="noopener">' + escapeHtml(p.trade_no) + '</a>'
+                : '<span style="color:var(--text-muted)">-</span>';
+
+              html += '<tr>' +
+                '<td class="mono">#' + p.id + '</td>' +
+                '<td>' + renderTypeBadge(p.type) + '</td>' +
+                '<td class="mono"><strong>￥' + escapeHtml(formatCents(p.money)) + '</strong></td>' +
+                '<td>' + matchBadge + '</td>' +
+                '<td>' + tradeCell + '</td>' +
+                '<td><span class="mono truncate" style="max-width:300px;" title="' + escapeHtml(p.raw) + '">' + escapeHtml(p.raw || '-') + '</span></td>' +
+                '<td class="mono">' + escapeHtml(formatTime(p.created_at)) + '</td>' +
+              '</tr>';
+            }
+            tbody.innerHTML = html;
+          })
+          .catch(function (err) {
+            if (err.message !== 'NO_TOKEN' && err.message !== 'UNAUTHORIZED') {
+              tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">' + escapeHtml(err.message) + '</td></tr>';
+            }
+          });
+      }
+
+      document.getElementById('paymentMatchedFilter').addEventListener('change', loadPayments);
+      document.getElementById('refreshPaymentsBtn').addEventListener('click', loadPayments);
+
+      // ========== Tab 切换与初始化 ==========
+      function loadActiveTab(alsoRefreshOverviewBadge) {
+        if (currentTab === 'overview') {
+          loadOverview();
+          return;
+        }
+        if (alsoRefreshOverviewBadge) {
+          apiFetch('/admin/api/overview')
+            .then(function (data) {
+              updateMonitorBadge(document.getElementById('topMonitorBadge'), Boolean(data && data.monitor_online));
+            })
+            .catch(function () {});
+        }
+        if (currentTab === 'merchants') loadMerchants();
+        else if (currentTab === 'qrcodes') loadQRCodes();
+        else if (currentTab === 'orders') loadOrders();
+        else if (currentTab === 'payments') loadPayments();
+      }
+
+      document.getElementById('navTabs').addEventListener('click', function (e) {
+        var btn = e.target.closest('.tab-btn');
+        if (!btn) return;
+        var tab = btn.getAttribute('data-tab');
+        if (!tab || tab === currentTab) return;
+
+        currentTab = tab;
+        var btns = document.querySelectorAll('.tab-btn');
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].classList.toggle('is-active', btns[i].getAttribute('data-tab') === tab);
+        }
+        var panels = document.querySelectorAll('.tab-panel');
+        for (var j = 0; j < panels.length; j++) {
+          panels[j].classList.toggle('is-active', panels[j].id === 'panel-' + tab);
+        }
+        loadActiveTab(false);
+      });
+
+      // 启动检查
+      if (!getToken()) {
+        openTokenModal('欢迎使用 mpay 管理后台，请输入 Admin Token 登录。', false);
+      } else {
+        loadOverview();
+      }
+    })();
+  </script>
+</body>
+</html>

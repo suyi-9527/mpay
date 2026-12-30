@@ -1,0 +1,38 @@
+# mpay 个人码支付系统配置文件示例
+# 使用前请复制为 config.yaml，并务必修改 admin_token 与 monitor.key！
+
+server:
+  # HTTP 监听地址（生产环境建议前置 Nginx / Caddy 配置 HTTPS 反向代理）
+  addr: ":8080"
+  # 对外访问根地址，用于生成收银台链接与监控端配置（如 https://pay.example.com）；留空则按请求 Host 自动推断
+  base_url: "https://pay.example.com"
+
+database:
+  # 数据库驱动：sqlite（纯 Go 驱动，零依赖开箱即用）| mysql
+  driver: sqlite
+  # SQLite 文件路径；若使用 MySQL 示例：user:pass@tcp(127.0.0.1:3306)/mpay?charset=utf8mb4&parseTime=True&loc=Local
+  dsn: "data/mpay.db"
+
+# 管理后台访问令牌（请求头 Authorization: Bearer <admin_token>，至少 16 位随机字符串）
+admin_token: "change-me-to-at-least-16-random-chars"
+
+# 平台 RSA 私钥存储路径（首次启动时若不存在会自动生成 2048 位 PKCS#8 私钥）
+platform_key_file: "data/platform_private.pem"
+
+monitor:
+  # 监控 APP（兼容开源 V免签 vmqApk）通讯密钥，至少 8 位随机字符串
+  key: "change-me-monitor-key"
+  # 超过多少秒未收到心跳则判定监控端离线
+  offline_seconds: 180
+  # 监控端离线时是否拒绝新订单（开启可避免用户付款后无法自动回调到账）
+  reject_when_offline: true
+
+order:
+  # 订单有效时长（分钟），超时未支付自动关闭并释放实付金额锁
+  expire_minutes: 5
+  # 同金额并发订单尾差偏移方向：
+  #   up   - 从下单金额起每次 +0.01 元递增（默认，商户实收不少于下单金额）
+  #   down - 从下单金额起每次 -0.01 元递减（用户体验好，但实收略少几分钱）
+  amount_offset: up
+  # 同一金额最多允许偏移的步数（即同金额最大并发待支付订单数）
+  max_offset_steps: 50
